@@ -18,6 +18,7 @@ void AFGBuildableConveyorBase::DebugDrawStalled() const{ }
 void AFGBuildableConveyorBase::SetStalled(bool stall) const{ }
 void AFGBuildableConveyorBase::RegisterThroughputMonitor(AFGBuildableConveyorMonitor* monitor){ }
 void AFGBuildableConveyorBase::UnregisterThroughputMonitor(AFGBuildableConveyorMonitor* monitor){ }
+void AFGBuildableConveyorBase::GetThroughputMonitors(TArray<AFGBuildableConveyorMonitor*>& out_Monitors) const{ }
 #endif
 #endif 
 #if UE_BUILD_SHIPPING
@@ -50,12 +51,14 @@ void AFGBuildableConveyorBase::GetLifetimeReplicatedProps(TArray< FLifetimePrope
 	DOREPLIFETIME(AFGBuildableConveyorBase, mConveyorChainActor);
 	DOREPLIFETIME(AFGBuildableConveyorBase, mChainSegmentIndex);
 	DOREPLIFETIME(AFGBuildableConveyorBase, mAttachedThroughputMonitors);
+	DOREPLIFETIME(AFGBuildableConveyorBase, mFactoryConnectionStates);
 }
 void AFGBuildableConveyorBase::PreReplication(IRepChangedPropertyTracker& ChangedPropertyTracker){ }
 void AFGBuildableConveyorBase::BeginPlay(){ Super::BeginPlay(); }
 void AFGBuildableConveyorBase::EndPlay(const EEndPlayReason::Type endPlayReason){ Super::EndPlay(endPlayReason); }
 void AFGBuildableConveyorBase::Serialize(FArchive& ar){ Super::Serialize(ar); }
 void AFGBuildableConveyorBase::Tick(float dt){ Super::Tick(dt); }
+void AFGBuildableConveyorBase::SetFactoryConnectionConnected(const UFGFactoryConnectionComponent* connection, bool isConnected){ }
 void AFGBuildableConveyorBase::PostLoadGame_Implementation(int32 saveVersion, int32 gameVersion){ }
 void AFGBuildableConveyorBase::UpdateUseState_Implementation( AFGCharacterPlayer* byCharacter, const FVector& atLocation,  UPrimitiveComponent* componentHit, FUseState& out_useState){ }
 void AFGBuildableConveyorBase::OnUse_Implementation( AFGCharacterPlayer* byCharacter, const FUseState& state){ }
@@ -64,6 +67,7 @@ bool AFGBuildableConveyorBase::IsUseable_Implementation() const{ return bool(); 
 void AFGBuildableConveyorBase::StartIsLookedAt_Implementation( AFGCharacterPlayer* byCharacter, const FUseState& state){ }
 void AFGBuildableConveyorBase::StopIsLookedAt_Implementation( AFGCharacterPlayer* byCharacter, const FUseState& state){ }
 FText AFGBuildableConveyorBase::GetLookAtDecription_Implementation( AFGCharacterPlayer* byCharacter, const FUseState& state) const{ return FText(); }
+void AFGBuildableConveyorBase::GetDependantHighPriorityReplicationActors_Implementation(TArray<AActor*>& out_dependantActors){ Super::GetDependantHighPriorityReplicationActors_Implementation(out_dependantActors); }
 bool AFGBuildableConveyorBase::ShouldBeConsideredForBase_Implementation(){ return bool(); }
 void AFGBuildableConveyorBase::GetClearanceData_Implementation(TArray< FFGClearanceData >& out_data) const{ }
 bool AFGBuildableConveyorBase::ShouldBlockGuidelinePathForHologram(const  AFGHologram* hologram) const{ return bool(); }
@@ -79,8 +83,8 @@ void AFGBuildableConveyorBase::Upgrade_Implementation(AActor* newActor){ Super::
 void AFGBuildableConveyorBase::GetChildDismantleActors_Implementation(TArray<AActor*>& out_ChildDismantleActors) const{ Super::GetChildDismantleActors_Implementation(out_ChildDismantleActors); }
 float AFGBuildableConveyorBase::GetDistanceBetweenFirstConnection(){ return float(); }
 float AFGBuildableConveyorBase::GetDistanceBetweenLastConnection(){ return float(); }
+bool AFGBuildableConveyorBase::HasAnyThroughputMonitorsAttached() const{ return bool(); }
 void AFGBuildableConveyorBase::SetConveyorChainActor(AFGConveyorChainActor* chainActor){ }
-void AFGBuildableConveyorBase::ReportInvalidStateAndRequestConveyorRepReset(){ }
 bool AFGBuildableConveyorBase::Factory_PeekOutput_Implementation(const  UFGFactoryConnectionComponent* connection, TArray< FInventoryItem >& out_items, TSubclassOf< UFGItemDescriptor > type) const{ return bool(); }
 bool AFGBuildableConveyorBase::Factory_GrabOutput_Implementation( UFGFactoryConnectionComponent* connection, FInventoryItem& out_item, float& out_OffsetBeyond, TSubclassOf< UFGItemDescriptor > type){ return bool(); }
 bool AFGBuildableConveyorBase::Factory_QuickPullConveyorToConveyor(FConveyorBeltItem& out_item, float availableSpace, float deltaTime){ return bool(); }
@@ -93,3 +97,4 @@ void AFGBuildableConveyorBase::OnRep_ChainInformation(){ }
 void AFGBuildableConveyorBase::PlayPickupFX(int32 itemIndex) const{ }
 void AFGBuildableConveyorBase::Factory_DequeueItem(){ }
 void AFGBuildableConveyorBase::Factory_EnqueueItem(const FInventoryItem& item, float initialOffset){ }
+void AFGBuildableConveyorBase::OnRep_FactoryConnectionStates(){ }

@@ -12,6 +12,7 @@ void UFGGameStateRemoteCallObject::Server_SetCreativeModeEnabled_Implementation(
 void UFGGameStateRemoteCallObject::Client_SendAutoSaveTimeNotification_Implementation(float timeLeft){ }
 void UFGGameStateRemoteCallObject::Client_SendAutoSaveFinishedNotification_Implementation(){ }
 void UFGGameStateRemoteCallObject::Client_SendRestartTimeNotification_Implementation(float timeLeft){ }
+void UFGGameStateRemoteCallObject::Server_InitialNetLoadComplete_Implementation(){ }
 AFGGameState::AFGGameState() : Super() {
 	this->mTurboModeMultiplier = 0.0;
 	this->mStorySubsystem = nullptr;
@@ -142,7 +143,9 @@ void AFGGameState::RemovePlayerState( APlayerState* playerState){ }
 void AFGGameState::OnPlayerStateSlotDataUpdated( AFGPlayerState* playerState){ }
 void AFGGameState::Init(){ }
 bool AFGGameState::AreClientSubsystemsValid() const{ return bool(); }
+const TArray<TSubclassOf<AFGSubsystem>>& AFGGameState::GetClientGatingSubsystemClasses(){ return *(new TArray<TSubclassOf<AFGSubsystem>>); }
 void AFGGameState::CheckClientSubsystemsValid(){ }
+bool AFGGameState::IsWaitingForNetLoadProgress() const{ return bool(); }
 int32 AFGGameState::FindFreeSlot( AFGPlayerState* playerState){ return int32(); }
 bool AFGGameState::IsTradingPostBuilt() const{ return bool(); }
 bool AFGGameState::HasInitalTradingPostLandAnimPlayed() const{ return bool(); }
@@ -193,6 +196,7 @@ void AFGGameState::OnRep_ActorRepresentationManager(){  }
 void AFGGameState::OnRep_ConveyorChainSubsystem(){  }
 void AFGGameState::OnRep_BlueprintSubsystem(){  }
 void AFGGameState::OnRep_VehicleSubsystem(){ }
+void AFGGameState::OnRep_SignSubsystem(){ }
 void AFGGameState::Server_SetPublicTodoList(const FString& newTodoList, const FPlayerInfoHandle& lastEditedBy){ }
 void AFGGameState::SetCreativeModeEnabled(){ }
 void AFGGameState::BroadcastAutoSaveTimeNotification(float timeLeft) const{ }
@@ -206,11 +210,24 @@ UE::Online::FAccountId AFGGameState::FindPlayerAccountIdByHandle(const FPlayerIn
 UE::Online::FAccountId AFGGameState::FindLastSeenPlayerAccountIdByHandle(const FPlayerInfoHandle& playerInfoHandle) const{ return UE::Online::FAccountId(); }
 const FCachedPlayerInfo* AFGGameState::FindPlayerInfoDataByHandle(const FPlayerInfoHandle& playerInfoHandle) const{ return nullptr; }
 TArray<FCachedPlayerInfo> AFGGameState::GetOfflineCachedPlayerInfosInSession() const{ return TArray<FCachedPlayerInfo>(); }
+void AFGGameState::OnInitialNetLoadStatusUpdate(UNetConnection* connection, const FClientInitialLoadStatusData& statusData){ }
+void AFGGameState::ClientSetInitialNetLoadStatus(const FClientInitialLoadStatusData& statusData){ }
+void AFGGameState::ReceivedResponseForNetLoadStatusFromClient(APlayerController* playerController){ }
+int32 AFGGameState::Authority_AllocateNewBlueprintBuildEffectID(){ return int32(); }
+void AFGGameState::Multicast_AddPendingBlueprintBuildEffect_Implementation(int32 blueprintBuildEffectID, const FTransform& originTransform, int32 expectedBuildingsAndLightweightsCount, APawn* buildEffectInstigator){ }
+void AFGGameState::Multicast_ForceCleanupPendingBlueprintBuildEffect_Implementation(int32 blueprintBuildEffectID){ }
+void AFGGameState::StartGameplayTelemetry(){ }
 void AFGGameState::OnRep_CheatNoPower(){ }
 void AFGGameState::OnRep_CreativeModeEnabled(){ }
 void AFGGameState::UpdateServerRealTimeSeconds(){  }
-void AFGGameState::SubmitNumPlayersTelemetry() const{ }
-void AFGGameState::SubmitCheatTelemetry() const{ }
+void AFGGameState::AddGameplayTelemetryStates(){ }
+void AFGGameState::RemoveGameplayTelemetryStates(){ }
+void AFGGameState::SetCreativeModeTelemetry(bool enabled){ }
+void AFGGameState::SubmitSessionStartedTelemetry(){ }
+void AFGGameState::SubmitSessionEndedTelemetry(){ }
+void AFGGameState::StartPlayDurationTelemetry(){ }
+void AFGGameState::StopPlayDurationTelemetry(){ }
+void AFGGameState::UpdatePlayDurationTelemetry(){ }
 void AFGGameState::TryGiveStartingRecipes( AFGCharacterPlayer* inPlayer){ }
 void AFGGameState::OnRep_PlayerInfoCache(const TArray<FCachedPlayerInfo>& oldPlayerInfoCache){ }
 void AFGGameState::UpdatePlayerInfoCacheUserInfo(){ }

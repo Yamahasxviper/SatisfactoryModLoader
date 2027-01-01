@@ -106,6 +106,10 @@ public:
 
 	UFUNCTION( Client, Reliable )
 	void Client_SendRestartTimeNotification( float timeLeft );
+	
+	// Notify the server we have received initial load data
+	UFUNCTION( Server, Reliable )
+	void Server_InitialNetLoadComplete(); 
 };
 
 /**
@@ -156,8 +160,15 @@ public:
 	UFUNCTION( BlueprintPure, Category = "Subsystems" )
 	bool AreClientSubsystemsValid() const;
 
+	/** Classes checked by AreClientSubsystemsValid() below - keep in sync with that function's pointer list. Split in two because
+	 * FGReplicationGraph needs this at NetDriver init, before any subsystem here has actually been spawned (see AFGGameState::Init). */
+	static const TArray<TSubclassOf<AFGSubsystem>>& GetClientGatingSubsystemClasses();
+
 	UFUNCTION()
 	void CheckClientSubsystemsValid();
+	
+	UFUNCTION()
+	bool IsWaitingForNetLoadProgress() const;
 
 	/** Finds a free slot for a new player state */
 	int32 FindFreeSlot( class AFGPlayerState* playerState );
@@ -452,6 +463,7 @@ public:
 	UFUNCTION() void OnRep_ConveyorChainSubsystem();
 	UFUNCTION() void OnRep_BlueprintSubsystem();
 	UFUNCTION() void OnRep_VehicleSubsystem();
+	UFUNCTION() void OnRep_SignSubsystem();
 	
 	FORCEINLINE FString GetPublicTodoList() const { return mPublicTodoList; }
 //<FL>[KonradA] edited to support last edited by
@@ -512,8 +524,40 @@ public:
 	/** Returns information about all players that are not currently online in the session */
 	UFUNCTION( BlueprintCallable, BlueprintPure = false, Category = "FactoryGame|Online" )
 	TArray<FCachedPlayerInfo> GetOfflineCachedPlayerInfosInSession() const;
+	
+	/** UNetConnection will fire a delegate when a NetConnections initial load is satisfied */
+	void OnInitialNetLoadStatusUpdate( UNetConnection* connection, const FClientInitialLoadStatusData& statusData ); 
 
+	/** Called from a clients PlayerController when they receive information about their status on join */
+	void ClientSetInitialNetLoadStatus( const FClientInitialLoadStatusData& statusData );
+	
+	/** Remove Pending response from NetLoadStatus map */
+	void ReceivedResponseForNetLoadStatusFromClient( APlayerController* playerController  );
+	
+	/** Remove Pending NetLoad Entry for Controller (disconnect or removed) **/
+	void RemoveControllerFromPendingReplyNetLoadStatus( const APlayerController* playerController ) { mPendingReplyNetLoadStatusMap.Remove( playerController ); }
+	/** Allocates a new blueprint build effect ID. To play a Blueprint build effect, call this, then SetBlueprintBuildEffectID on buildings, and then finish with Server_FinalizeBlueprintBuildEffect */
+	int32 Authority_AllocateNewBlueprintBuildEffectID();
+
+	/** Broadcast to let the clients know that we want to schedule a group build effect with the given ID and expected number of objects */
+	UFUNCTION( NetMulticast, Reliable )
+	void Multicast_AddPendingBlueprintBuildEffect( int32 blueprintBuildEffectID, const FTransform& originTransform, int32 expectedBuildingsAndLightweightsCount, APawn* buildEffectInstigator );
+
+	/** Broadcast to let the clients now that build effect with the given ID has finished playing */
+	UFUNCTION( NetMulticast, Reliable )
+	void Multicast_ForceCleanupPendingBlueprintBuildEffect( int32 blueprintBuildEffectID );
+	
+	void StartGameplayTelemetry();
 private:
+	UPROPERTY()
+	TMap< TObjectPtr <APlayerController >, bool > mPendingReplyNetLoadStatusMap; 
+
+	//---Client Side Load Tracking--- 
+	TUniquePtr<FClientInitialLoadStatusData> mClientInitialNetLoadStatus;
+	int32 mHighestAckedNetLoadCount = 0;
+	int32 mInitialNetLoadNoProgress = 0;
+	// ----------------------------//
+
 	UFUNCTION()
 	void OnRep_CheatNoPower();
 
@@ -546,8 +590,15 @@ private:
 		fgcheck( out_spawnedSubsystem );
 	}
 
-	void SubmitNumPlayersTelemetry() const;
-	void SubmitCheatTelemetry() const;
+	void AddGameplayTelemetryStates();
+	void RemoveGameplayTelemetryStates();
+	void SetCreativeModeTelemetry( bool enabled );
+	void SubmitSessionStartedTelemetry();
+	void SubmitSessionEndedTelemetry();
+	void StartPlayDurationTelemetry();
+	void StopPlayDurationTelemetry();
+	void UpdatePlayDurationTelemetry();
+	
 
 	void TryGiveStartingRecipes( class AFGCharacterPlayer* inPlayer );
 	
@@ -621,6 +672,8 @@ public:
 	FOnSingleSubsystemReplicatedDelegate mOnBlueprintSubsystemReplicated;
 	/** Called on the client when the vehicle subsystem is available */
 	FOnSingleSubsystemReplicatedDelegate mOnVehicleSubsystemReplicated;
+	/** Called on the client when the sign subsystem is available */
+	FOnSingleSubsystemReplicatedDelegate mOnSignSubsystemReplicated;
 
 private:
 	/** Spawned subsystems */
@@ -668,7 +721,7 @@ private:
 	TObjectPtr<class AFGDroneSubsystem> mDroneSubsystem;
 	UPROPERTY( SaveGame )
 	TObjectPtr<class AFGStatisticsSubsystem> mStatisticsSubsystem;
-	UPROPERTY( Replicated )
+	UPROPERTY( ReplicatedUsing = OnRep_SignSubsystem )
 	TObjectPtr<class AFGSignSubsystem> mSignSubsystem;
 	UPROPERTY( Replicated )
 	TObjectPtr<class AFGCreatureSubsystem> mCreatureSubsystem;
@@ -834,6 +887,14 @@ private:
 	UPROPERTY( SaveGame, ReplicatedUsing = OnRep_CreativeModeEnabled )
 	bool mIsCreativeModeEnabled = false;
 
+	int32 mCurrentBlueprintBuildEffectID{0};
+	
+	UPROPERTY( Replicated )
+	FGuid mTelemetryHostId;
+	
+	float mTelemetryPlayStartTime{0.0f};
+	FTimerHandle mTelemetryPlayDurationTimerHandle;
+	
 public:
 	UFUNCTION()
 	void DebugPlayerInfoCache();
